@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#050505">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHRleHQgeD0iMzIiIHk9IjU0IiBmb250LXNpemU9IjU0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj7wn46EPC90ZXh0Pjwvc3ZnPg==">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="format-detection" content="telephone=no">
+    <title>Grand Luxury Tree</title>
+    <style>
+        /* ================= 1. 基础设置 ================= */
+        body { margin: 0; overflow: hidden; background-color: #050505; font-family: 'PingFang SC', 'Microsoft YaHei', 'Songti SC', serif; }
+        #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; touch-action: none; }
+
+        /* ================= 2. UI 视觉 ================= */
+        :root {
+            --glass-bg: rgba(20, 20, 25, 0.78);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-highlight: rgba(255, 255, 255, 0.15);
+            --accent-gold: #d4af37;
+            --text-main: #ffffff;
+            --text-sub: #b0b0b5;
+            --panel-width: 220px;
+            --ui-scale: 0.92;
+        }
+
+        @media screen and (max-height: 800px) { :root { --ui-scale: 0.85; } }
+        @media screen and (min-width: 2000px) { :root { --ui-scale: 1.08; } }
+        :fullscreen { --ui-scale: 1.0; }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px) saturate(180%);
+            -webkit-backdrop-filter: blur(40px) saturate(180%);
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), inset 0.5px 0.5px 0px var(--glass-highlight), inset -0.5px -0.5px 0px rgba(0,0,0,0.5);
+            border: 1px solid var(--glass-border);
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        #left-sidebar {
+            position: absolute; top: 15px; left: 15px; width: var(--panel-width);
+            max-height: calc(100vh - 30px); overflow-y: auto; scrollbar-width: none;
+            display: flex; flex-direction: column; gap: 8px; z-index: 20; pointer-events: auto;
+            transform: scale(var(--ui-scale)); transform-origin: top left;
+            transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #left-sidebar::-webkit-scrollbar { display: none; }
+        .panel-hidden { transform: translateX(calc(-1 * var(--panel-width) - 50px)) scale(var(--ui-scale)) !important; opacity: 0 !important; pointer-events: none !important; }
+        .hidden { display: none !important; }
+
+        .top-left-panel { pointer-events: auto; display: flex; flex-direction: column; gap: 5px; padding: 12px; width: 100%; box-sizing: border-box; }
+
+        .ui-title-main { font-family: 'SimSun', 'Songti SC', serif; font-size: 14px; font-weight: bold; color: #fff1c1; text-shadow: 0 0 10px rgba(212, 175, 55, 0.3); border-bottom: 1px solid rgba(212, 175, 55, 0.2); padding-bottom: 5px; margin-bottom: 4px; letter-spacing: 2px; text-align: center; }
+        .ui-title-sub { font-size: 11px; color: #c4c4ca; margin-top: 6px; margin-bottom: 3px; letter-spacing: 1px; font-weight: 700; }
+        .section-divider { border-top: 1px solid rgba(255,255,255,0.07); padding-top: 8px; margin-top: 6px; }
+        .control-label { color: #aaa; font-size: 11px; font-weight: 600; }
+        .control-row { display: flex; flex-direction: column; gap: 3px; margin-bottom: 4px; }
+
+        .elegant-btn {
+            background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(212, 175, 55, 0.32); color: #d4af37;
+            padding: 6px 8px; cursor: pointer; font-size: 11px; transition: all 0.25s ease;
+            display: flex; align-items: center; justify-content: center; gap: 4px;
+            border-radius: 6px; box-sizing: border-box; position: relative; overflow: hidden;
+            font-family: 'Microsoft YaHei', sans-serif; text-decoration: none; user-select: none;
+        }
+        .elegant-btn:hover { background: rgba(212, 175, 55, 0.14); border-color: #fff1c1; color: #fff; box-shadow: 0 0 12px rgba(212, 175, 55, 0.35); }
+        .elegant-btn:active { transform: scale(0.97); }
+        .elegant-btn input[type="file"] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+        .btn-red { border-color: #844; color: #eaa; }
+        .btn-red:hover { background: #522; box-shadow: 0 0 15px rgba(255, 50, 50, 0.3); }
+
+        .btn-row { display: flex; gap: 6px; }
+        .btn-row .elegant-btn { flex: 1; }
+
+        .music-status {
+            font-size: 10px; color: #e8d28e; opacity: 0.85; text-align: center;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            padding: 2px 4px; min-height: 15px;
+        }
+
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; margin: 4px 0; }
+        input[type=range]:focus { outline: none; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 2px; cursor: pointer; background: rgba(255, 255, 255, 0.22); border-radius: 2px; }
+        input[type=range]::-webkit-slider-thumb { height: 11px; width: 11px; border-radius: 50%; background: #d4af37; cursor: pointer; -webkit-appearance: none; margin-top: -4.5px; box-shadow: 0 0 5px rgba(212, 175, 55, 0.8); border: 1px solid #000; transition: transform 0.1s; }
+        input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.25); background: #fff; }
+
+        .input-glass { background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.12); color: #f5d88c; padding: 4px 6px; font-size: 11px; outline: none; transition: 0.25s; border-radius: 4px; width: 100%; box-sizing: border-box; text-align: center; height: 28px; }
+        .input-glass:focus { border-color: #d4af37; background: rgba(0,0,0,0.6); }
+        select.input-glass { cursor: pointer; }
+        select.input-glass option { background: #111; color: #f5d88c; }
+        input[type="color"] { -webkit-appearance: none; border: none; width: 32px; height: 22px; cursor: pointer; padding: 0; background: none; border-radius: 4px; }
+
+        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; pointer-events: none; }
+        #title-container { position: absolute; top: 9%; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: auto; cursor: move; z-index: 15; transition: color 0.2s; user-select: none; padding: 10px; }
+        .title-line { margin: 0; transition: all 0.2s ease; white-space: nowrap; color: #fceea7; text-shadow: 0 0 30px rgba(255, 255, 255, 0.2); }
+
+        #top-right-controls { position: absolute; top: 15px; right: 15px; pointer-events: auto; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; z-index: 50; }
+        #top-right-controls .elegant-btn { padding: 6px 12px; }
+
+        #delete-manager { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: auto; backdrop-filter: blur(10px); }
+        #photo-grid { display: flex; flex-wrap: wrap; gap: 15px; width: 70%; height: 60%; overflow-y: auto; justify-content: center; align-content: flex-start; padding: 20px; border: 1px solid rgba(212,175,55,0.3); margin: 20px 0; background: rgba(0,0,0,0.5); border-radius: 10px; }
+        .photo-item { width: 84px; height: 84px; position: relative; border: 1px solid #d4af37; transition: 0.2s; cursor: pointer; border-radius: 4px; }
+        .photo-item:hover { transform: scale(1.08); border-color: #fff; box-shadow: 0 0 15px rgba(212,175,55,0.5); }
+        .photo-thumb { width: 100%; height: 100%; object-fit: cover; border-radius: 3px; }
+        .delete-x { position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; background: #900; color: white; border-radius: 50%; text-align: center; line-height: 20px; font-size: 12px; cursor: pointer; font-weight: bold; border: 1px solid #fff; }
+        .manager-title { color: #d4af37; font-size: 18px; letter-spacing: 2px; }
+        .manager-actions { display: flex; gap: 12px; }
+
+        #loader { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #050505; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.5s ease-out; }
+        .spinner { width: 50px; height: 50px; border: 1px solid rgba(212, 175, 55, 0.1); border-top: 2px solid #d4af37; border-radius: 50%; animation: spin 1s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .loader-text { color: #d4af37; font-size: 12px; letter-spacing: 4px; margin-top: 25px; font-family: 'Cinzel', serif; opacity: 0.8; }
+
+        #gesture-hint {
+            position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+            padding: 4px 14px; border-radius: 999px; background: rgba(10,10,14,0.55);
+            border: 1px solid rgba(212,175,55,0.2); backdrop-filter: blur(8px);
+            color: rgba(241,215,138,0.9); font-size: 11px; white-space: nowrap;
+            pointer-events: none; text-shadow: 0 1px 4px #000; z-index: 12;
+        }
+
+        #toast {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-16px);
+            padding: 8px 16px; border-radius: 999px; background: rgba(20,20,26,0.92);
+            border: 1px solid rgba(212,175,55,0.55); color: #fceea7; font-size: 12px;
+            z-index: 90; opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+        }
+        #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* 最终交付模式：隐藏所有左侧场景定制与管理界面 */
+        body.delivery-mode #left-sidebar,
+        body.delivery-mode #toggle-ui-btn,
+        body.delivery-mode #mobile-bar,
+        body.delivery-mode #delete-manager,
+        body.delivery-mode #video-manager {
+            display: none !important;
+        }
+
+        /* ================= 视频预览与管理样式 ================= */
+        #video-manager { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: auto; backdrop-filter: blur(10px); }
+        #video-grid { display: flex; flex-wrap: wrap; gap: 16px; width: 70%; max-width: 640px; min-height: 180px; max-height: 60%; overflow-y: auto; justify-content: center; align-content: center; padding: 20px; border: 1px solid rgba(212,175,55,0.3); margin: 20px 0; background: rgba(0,0,0,0.5); border-radius: 10px; }
+        .video-item { width: 148px; height: 108px; position: relative; border: 1px solid #d4af37; transition: 0.2s; cursor: pointer; border-radius: 6px; overflow: visible; background: #111; }
+        .video-item:hover { transform: scale(1.05); border-color: #fff; box-shadow: 0 0 16px rgba(212,175,55,0.5); }
+        .video-thumb { width: 100%; height: 100%; object-fit: cover; border-radius: 5px; display: block; }
+        .video-play-badge { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 34px; height: 34px; border-radius: 50%; background: rgba(0,0,0,0.65); border: 1.5px solid #fceea7; color: #fceea7; display: flex; align-items: center; justify-content: center; font-size: 14px; padding-left: 2px; pointer-events: none; }
+        .video-dur-badge { position: absolute; bottom: 5px; right: 6px; padding: 1px 6px; border-radius: 4px; background: rgba(0,0,0,0.75); color: #fceea7; font-size: 10px; pointer-events: none; }
+        .video-name-tag { position: absolute; bottom: 5px; left: 6px; right: 44px; font-size: 10px; color: #fff; text-shadow: 0 1px 3px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+
+        /* ================= 3. 移动端适配 ================= */
+        #mobile-bar { display: none; }
+        @media (max-width: 760px), (hover: none) and (pointer: coarse) {
+            :root { --ui-scale: 1; }
+            html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+            body { -webkit-user-select: none; user-select: none; }
+            #canvas-container { height: 100vh; height: 100dvh; }
+            #title-container { top: 10%; padding: 6px; cursor: default; }
+            .title-line { white-space: normal; }
+
+            #top-right-controls { top: calc(8px + env(safe-area-inset-top)); right: 8px; gap: 6px; }
+            #top-right-controls .elegant-btn { font-size: 11px !important; min-height: 34px; padding: 4px 10px !important; }
+
+            #left-sidebar {
+                position: fixed; left: 8px; right: 8px; bottom: calc(68px + env(safe-area-inset-bottom)); top: auto;
+                width: auto; height: auto; max-height: 62dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+                transform: none; transform-origin: bottom center; padding: 6px; border-radius: 16px;
+                background: rgba(12,12,16,0.94); border: 1px solid rgba(255,255,255,0.10);
+                box-shadow: 0 12px 40px rgba(0,0,0,0.75); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+                z-index: 40;
+            }
+            #left-sidebar > .top-left-panel {
+                background: transparent !important; border: none !important; box-shadow: none !important;
+                backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 8px;
+            }
+            #left-sidebar.panel-hidden { transform: translateY(calc(100% + 120px)) !important; opacity: 0 !important; pointer-events: none !important; }
+
+            .elegant-btn { min-height: 40px; font-size: 12px; }
+            input[type=range] { height: 28px; }
+            input[type=range]::-webkit-slider-thumb { height: 18px; width: 18px; margin-top: -8px; }
+            .input-glass, select.input-glass, input[type=text] { font-size: 16px !important; height: 38px; }
+            #photo-grid { width: 90% !important; }
+            #gesture-hint { bottom: calc(66px + env(safe-area-inset-bottom)); font-size: 10px; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; }
+
+            #mobile-bar {
+                display: flex; position: fixed; left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom));
+                gap: 8px; z-index: 60; justify-content: center;
+            }
+            .mbtn {
+                flex: 1 1 0; max-width: 140px; display: flex; align-items: center; justify-content: center; gap: 6px;
+                height: 46px; border-radius: 12px; border: 1px solid rgba(212,175,55,0.38);
+                background: rgba(18,18,24,0.85); color: #f1d78a; font-size: 13px; letter-spacing: 1px;
+                backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 0 10px; font-family: inherit;
+            }
+            .mbtn:active { background: rgba(212,175,55,0.25); color: #fff; }
+        }
+    </style>
+    <script id="three-bundle-script" src="./three-bundle.min.js"></script>
+</head>
+<body>
+    <div id="loader">
+        <div class="spinner"></div>
+        <div class="loader-text">SYSTEM INITIALIZING</div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div id="title-container">
+        <h1 id="display-line1" class="title-line">Merry</h1>
+        <h1 id="display-line2" class="title-line">Christmas</h1>
+    </div>
+
+    <div id="ui-layer">
+        <div id="top-right-controls">
+            <button class="elegant-btn glass-panel" id="fs-btn" onclick="toggleFullScreen()">⛶ 全屏显示</button>
+            <button class="elegant-btn glass-panel" id="toggle-ui-btn" onclick="toggleUI()">👁 隐藏界面</button>
+        </div>
+
+        <div id="left-sidebar">
+            <div class="top-left-panel glass-panel">
+                <div class="ui-title-main">场景定制</div>
+
+                <div class="ui-title-sub">祝福语录</div>
+                <div class="control-row">
+                    <input type="text" id="input-line1" class="input-glass" placeholder="第一行文字" oninput="updateTextConfig()">
+                    <input type="text" id="input-line2" class="input-glass" placeholder="第二行文字" oninput="updateTextConfig()">
+                </div>
+
+                <div class="ui-title-sub">字体风格</div>
+                <select id="font-select" class="input-glass" onchange="updateTextConfig()">
+                    <option value="style1">书法韵味</option>
+                    <option value="style2">古典衬线</option>
+                    <option value="style3">优雅手写</option>
+                    <option value="style4">艺术线条</option>
+                    <option value="style5">复古重磅</option>
+                </select>
+                <div style="display:flex; gap:8px; align-items:center; margin-top:4px;">
+                    <span class="control-label" style="white-space:nowrap;">大小</span>
+                    <input type="range" min="50" max="220" value="100" id="slider-fontsize" oninput="updateTextConfig()">
+                    <input type="color" id="color-picker" value="#fceea7" oninput="updateTextConfig()" title="文字颜色">
+                </div>
+
+                <div class="ui-title-sub section-divider">背景音乐</div>
+                <label class="elegant-btn" id="music-upload-label">
+                    ♫ 上传背景音乐
+                    <input type="file" id="music-input" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac,.aac">
+                </label>
+                <div class="music-status" id="music-status">未上传音乐</div>
+                <div class="btn-row">
+                    <button class="elegant-btn" onclick="toggleMusicPlay()" id="play-btn" style="flex:2;">▶ 播放</button>
+                    <button class="elegant-btn" onclick="replayMusic()" style="flex:1;" title="从头播放">⟲</button>
+                </div>
+                <div class="control-row" style="margin-top:2px;">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span class="control-label" style="white-space:nowrap;">音量</span>
+                        <input type="range" min="0" max="100" value="70" id="slider-volume" oninput="updateVolume(this.value)">
+                    </div>
+                </div>
+
+                <div class="ui-title-sub section-divider">照片管理</div>
+                <div class="btn-row">
+                    <label class="elegant-btn">
+                        + 上传照片
+                        <input type="file" id="file-input" multiple accept="image/*">
+                    </label>
+                    <button class="elegant-btn" onclick="openDeleteManager()">▣ 管理照片</button>
+                </div>
+
+                <div class="ui-title-sub section-divider">视频管理 (<span id="video-count">0</span>/3 · ≤15s)</div>
+                <div class="btn-row">
+                    <label class="elegant-btn" id="video-upload-label">
+                        🎬 上传视频
+                        <input type="file" id="video-input" multiple accept="video/*">
+                    </label>
+                    <button class="elegant-btn" onclick="openVideoManager()">▣ 管理视频</button>
+                </div>
+
+                <div class="ui-title-sub section-divider">语音祝福 (绿铃铛)</div>
+                <div class="btn-row">
+                    <label class="elegant-btn" id="voice-upload-label" style="flex:3; border-color: rgba(52, 211, 153, 0.55); color: #6ee7b7;">
+                        🎙 上传语音祝福
+                        <input type="file" id="voice-input" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac,.webm">
+                    </label>
+                    <button class="elegant-btn btn-red" onclick="clearVoice()" style="flex:1;" title="删除语音">🗑</button>
+                </div>
+                <div class="music-status" id="voice-status" style="color: #86efac;">未上传（双击绿色铃铛播放）</div>
+
+                <div class="section-divider">
+                    <button class="elegant-btn" id="export-btn" onclick="exportDeliveryHTML()" style="width:100%; background: rgba(212,175,55,0.14); border-color: #d4af37; color: #fff1c1; font-weight:700;">
+                        📦 导出交付版 HTML
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="gesture-hint">正在初始化系统...</div>
+    <div id="toast"></div>
+
+    <div id="delete-manager" class="hidden">
+        <div class="manager-title">照片库管理</div>
+        <div id="photo-grid"></div>
+        <div class="manager-actions">
+            <button class="elegant-btn btn-red glass-panel" onclick="clearAllPhotos()" style="padding: 8px 20px;">清空所有</button>
+            <button class="elegant-btn glass-panel" onclick="closeDeleteManager()" style="padding: 8px 20px;">关闭</button>
+        </div>
+    </div>
+
+    <div id="video-manager" class="hidden">
+        <div class="manager-title">视频库管理（最多 3 个 · 最长 15 秒 · 静音播放）</div>
+        <div id="video-grid"></div>
+        <div class="manager-actions">
+            <button class="elegant-btn btn-red glass-panel" onclick="clearAllVideos()" style="padding: 8px 20px;">清空视频</button>
+            <button class="elegant-btn glass-panel" onclick="closeVideoManager()" style="padding: 8px 20px;">关闭</button>
+        </div>
+    </div>
+
+    <div id="mobile-bar">
+        <button class="mbtn" id="mb-music"><span>♫</span><span id="mb-music-label">音乐</span></button>
+        <button class="mbtn" id="mb-settings"><span>⚙</span><span>定制</span></button>
+    </div>
+
+    <script>
+        (function () {
+        const bundle = window.__THREE_BUNDLE__;
+        if (!bundle || !bundle.THREE) {
+            const lt = document.querySelector('.loader-text');
+            if (lt) lt.textContent = '3D 引擎未加载，请点击右上角用 Safari / 浏览器打开';
+            return;
+        }
+        const { THREE, EffectComposer, RenderPass, UnrealBloomPass, RoomEnvironment } = bundle;
+
+        const IS_MOBILE = (window.matchMedia && (window.matchMedia('(max-width: 760px)').matches || window.matchMedia('(hover: none) and (pointer: coarse)').matches))
+            || /Android|iPhone|iPad|iPod|HarmonyOS|Mobile/i.test(navigator.userAgent);
+        window.IS_MOBILE = IS_MOBILE;
+
+        const DB_NAME = "GrandTreeDB_v17_Clean";
+        const EXPORTED_DATA = {"text": {"fontKey": "style1", "line1": "Merry", "line2": "Christmas ", "size": 123, "color": "#fceea7"}, "photos": [{"id": "17980813566360.5724573420445309", "url": "p1_photo_1.jpg"}, {"id": "17980831244230.10171671517846181", "url": "p1_photo_2.jpg"}, {"id": "17980831244260.6139729648293945", "url": "p1_photo_3.jpg"}, {"id": "17980831244280.04187866452197486", "url": "p1_photo_4.jpg"}, {"id": "17980831244300.9836461994582282", "url": "p1_photo_5.jpg"}, {"id": "17980833059360.5486097982035552", "url": "p1_photo_6.jpg"}, {"id": "17980833692550.5522250819694642", "url": "p1_photo_7.jpg"}], "videos": [{"id": "vid_1798083163430_m6azd", "url": "p1_video_1.mp4", "name": "ScreenRecording_12-24-2026 12.mov", "duration": 7.211701, "rawDuration": 7.211701, "trimmed": false, "width": 1206, "height": 1576, "poster": ""}, {"id": "vid_1798084114003_cz0xx", "url": "p1_video_2.mp4", "name": "ScreenRecording_12-24-2026 11-45-37_1.mov", "duration": 13.401701, "rawDuration": 13.401701, "trimmed": false, "width": 1206, "height": 1176, "poster": ""}, {"id": "vid_1798084114040_zmfos", "url": "p1_video_3.mp4", "name": "ScreenRecording_12-24-2026 11-46-10_1.mov", "duration": 7.651667, "rawDuration": 7.651667, "trimmed": false, "width": 1206, "height": 896, "poster": ""}], "music": {"url": "p1_bgm.mp4", "name": "o8y5IniJlumA7DrIgQBBMmh2sN1QMA0WBBiZf3.mp4"}, "voice": {"url": "p1_voice.m4a", "name": "7451639345225796361_纯人声.m4a"}};
+        const MAX_VIDEOS = 3;
+        const MAX_VIDEO_DURATION = 15;
+        const videoRegistry = new Map(); // id -> { id, name, blob, url, duration, rawDuration, trimmed, poster, videoEl, texture, mesh, badge }
+
+        let CONFIG = {
+            colors: { bg: 0x000000, champagneGold: 0xffd966, deepGreen: 0x03180a, accentRed: 0x990000 },
+            particles: { count: IS_MOBILE ? 700 : 1500, dustCount: IS_MOBILE ? 1000 : 2500, treeHeight: 24, treeRadius: 8 },
+            snow: { count: IS_MOBILE ? 600 : 1500, range: 70, speed: 3.5, sizeBase: 0.12, sizeVar: 0.1 },
+            camera: { z: 50 },
+            interaction: { rotationSpeed: 1.4 }
+        };
+
+        const STATE = {
+            mode: 'TREE',
+            prevMode: 'TREE',
+            focusTarget: null,
+            rotation: { x: 0, y: 0 },
+            uiVisible: !IS_MOBILE
+        };
+        let manualRotateState = { x: 0, y: 0 };
+
+        const FONT_STYLES = {
+            'style1': { font: "'Ma Shan Zheng', cursive", spacing: "4px", shadow: "2px 2px 8px rgba(180,50,50,0.8)", transform: "none" },
+            'style2': { font: "'Cinzel', serif", spacing: "6px", shadow: "0 0 20px rgba(255,215,0,0.5)", transform: "none" },
+            'style3': { font: "'Great Vibes', cursive", spacing: "1px", shadow: "0 0 15px rgba(255,200,255,0.7)", transform: "none" },
+            'style4': { font: "'Monoton', cursive", spacing: "1px", shadow: "0 0 10px #fff", transform: "none" },
+            'style5': { font: "'Abril Fatface', cursive", spacing: "0px", shadow: "0 5px 15px rgba(0,0,0,0.8)", transform: "none" }
+        };
+
+        // ================= Toast 提示 =================
+        let toastTimer = null;
+        function showToast(msg, duration = 2200) {
+            const el = document.getElementById('toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), duration);
+        }
+
+        // ================= IndexedDB =================
+        let db;
+        function initDB() {
+            if (EXPORTED_DATA) return Promise.resolve(null);
+            return new Promise(resolve => {
+                const q = indexedDB.open(DB_NAME, 2);
+                q.onupgradeneeded = e => {
+                    const d = e.target.result;
+                    if (!d.objectStoreNames.contains('photos')) d.createObjectStore('photos', { keyPath: "id" });
+                    if (!d.objectStoreNames.contains('music')) d.createObjectStore('music', { keyPath: "id" });
+                    if (!d.objectStoreNames.contains('videos')) d.createObjectStore('videos', { keyPath: "id" });
+                };
+                q.onsuccess = e => { db = e.target.result; resolve(db); };
+                q.onerror = () => resolve(null);
+            });
+        }
+        function saveVideoToDB(rec) {
+            if (!db) return;
+            const t = db.transaction('videos', "readwrite");
+            t.objectStore('videos').put({
+                id: rec.id,
+                blob: rec.blob,
+                name: rec.name,
+                duration: rec.duration,
+                rawDuration: rec.rawDuration,
+                trimmed: rec.trimmed,
+                width: rec.width,
+                height: rec.height,
+                poster: rec.poster
+            });
+        }
+        function loadVideosFromDB() {
+            if (EXPORTED_DATA) {
+                const list = (EXPORTED_DATA.videos || []).map(v => v.url ? { ...v } : { ...v, blob: dataURLtoBlob(v.data) });
+                return Promise.resolve(list);
+            }
+            if (!db || !db.objectStoreNames.contains('videos')) return Promise.resolve([]);
+            return new Promise(resolve => {
+                db.transaction('videos', "readonly").objectStore('videos').getAll().onsuccess = e => resolve(e.target.result || []);
+            });
+        }
+        function deleteVideoFromDB(id) {
+            if (db && db.objectStoreNames.contains('videos')) db.transaction('videos', "readwrite").objectStore('videos').delete(id);
+        }
+        function clearVideosDB() {
+            if (db && db.objectStoreNames.contains('videos')) db.transaction('videos', "readwrite").objectStore('videos').clear();
+        }
+        function savePhotoToDB(b) {
+            if (!db) return Date.now() + Math.random().toString();
+            const t = db.transaction('photos', "readwrite");
+            const i = Date.now() + Math.random().toString();
+            t.objectStore('photos').add({ id: i, data: b });
+            return i;
+        }
+        function loadPhotosFromDB() {
+            if (EXPORTED_DATA) return Promise.resolve(EXPORTED_DATA.photos || []);
+            if (!db) return Promise.resolve([]);
+            return new Promise(resolve => {
+                db.transaction('photos', "readonly").objectStore('photos').getAll().onsuccess = e => resolve(e.target.result || []);
+            });
+        }
+        function deletePhotoFromDB(i) { if (db) db.transaction('photos', "readwrite").objectStore('photos').delete(i); }
+        function clearPhotosDB() { if (db) db.transaction('photos', "readwrite").objectStore('photos').clear(); }
+        function saveMusicToDB(file) {
+            if (!db) return;
+            const t = db.transaction('music', "readwrite");
+            t.objectStore('music').put({ id: 'bgm', data: file, name: file.name || '背景音乐' });
+        }
+        function loadMusicFromDB() {
+            if (EXPORTED_DATA && EXPORTED_DATA.music) {
+                if (EXPORTED_DATA.music.url) return Promise.resolve({ url: EXPORTED_DATA.music.url, name: EXPORTED_DATA.music.name || '背景音乐' });
+                if (EXPORTED_DATA.music.data) return Promise.resolve({ data: dataURLtoBlob(EXPORTED_DATA.music.data), name: EXPORTED_DATA.music.name || '背景音乐' });
+            }
+            if (EXPORTED_DATA) return Promise.resolve(null);
+            if (!db) return Promise.resolve(null);
+            return new Promise(resolve => {
+                db.transaction('music', "readonly").objectStore('music').get('bgm').onsuccess = e => {
+                    const res = e.target.result;
+                    if (!res) return resolve(null);
+                    resolve({ data: res.data, name: res.name || (res.data && res.data.name) || '已保存的背景音乐' });
+                };
+            });
+        }
+        function saveVoiceToDB(file) {
+            if (!db) return;
+            const t = db.transaction('music', "readwrite");
+            t.objectStore('music').put({ id: 'voice', data: file, name: file.name || '语音祝福' });
+        }
+        function loadVoiceFromDB() {
+            if (EXPORTED_DATA && EXPORTED_DATA.voice) {
+                if (EXPORTED_DATA.voice.url) return Promise.resolve({ url: EXPORTED_DATA.voice.url, name: EXPORTED_DATA.voice.name || '语音祝福' });
+                if (EXPORTED_DATA.voice.data) return Promise.resolve({ data: dataURLtoBlob(EXPORTED_DATA.voice.data), name: EXPORTED_DATA.voice.name || '语音祝福' });
+            }
+            if (EXPORTED_DATA) return Promise.resolve(null);
+            if (!db) return Promise.resolve(null);
+            return new Promise(resolve => {
+                db.transaction('music', "readonly").objectStore('music').get('voice').onsuccess = e => {
+                    const res = e.target.result;
+                    if (!res) return resolve(null);
+                    resolve({ data: res.data, name: res.name || (res.data && res.data.name) || '语音祝福' });
+                };
+            });
+        }
+        function deleteVoiceFromDB() {
+            if (db) db.transaction('music', "readwrite").objectStore('music').delete('voice');
+        }
+        function dataURLtoBlob(dataurl) {
+            const arr = dataurl.split(','), mime = arr[0].match(/:(.*?);/)[1], bstr = atob(arr[1]);
+            let n = bstr.length;
+            const u8arr = new Uint8Array(n);
+            while (n--) u8arr[n] = bstr.charCodeAt(n);
+            return new Blob([u8arr], { type: mime });
+        }
+
+        // ================= 音频控制 =================
+        const bgmAudio = new Audio();
+        bgmAudio.loop = true;
+        bgmAudio.preload = 'auto';
+        bgmAudio.volume = 0.7;
+        let currentMusicUrl = null;
+        let currentMusicName = '';
+        let isMusicPlaying = false;
+        let pendingAutoPlay = false;
+
+        // 暴露以便调试/验证
+        window.__bgmAudio = bgmAudio;
+
+        function setMusicStatus(text) {
+            const el = document.getElementById('music-status');
+            if (el) el.textContent = text;
+        }
+
+        function updatePlayBtnUI(playing) {
+            isMusicPlaying = playing;
+            const btn = document.getElementById('play-btn');
+            if (btn) btn.textContent = playing ? "⏸ 暂停" : "▶ 播放";
+            const mbLabel = document.getElementById('mb-music-label');
+            if (mbLabel) mbLabel.textContent = playing ? "暂停" : "音乐";
+        }
+
+        bgmAudio.addEventListener('play', () => {
+            pendingAutoPlay = false;
+            updatePlayBtnUI(true);
+            setMusicStatus('正在播放: ' + (currentMusicName || '背景音乐'));
+        });
+        bgmAudio.addEventListener('pause', () => {
+            updatePlayBtnUI(false);
+            if (currentMusicUrl) setMusicStatus('已暂停: ' + (currentMusicName || '背景音乐'));
+        });
+        bgmAudio.addEventListener('error', () => {
+            updatePlayBtnUI(false);
+            setMusicStatus('音频解码失败，请换 MP3/M4A/WAV');
+            showToast('该音频格式不支持或文件损坏，请尝试 MP3 / M4A / WAV');
+        });
+
+        async function loadAndPlayMusic(blobOrUrl, name, autoPlay = true) {
+            if (currentMusicUrl && currentMusicUrl.startsWith('blob:')) {
+                try { URL.revokeObjectURL(currentMusicUrl); } catch (_) {}
+            }
+            currentMusicUrl = (typeof blobOrUrl === 'string') ? blobOrUrl : URL.createObjectURL(blobOrUrl);
+            currentMusicName = name || '背景音乐';
+            bgmAudio.src = currentMusicUrl;
+            const volSlider = document.getElementById('slider-volume');
+            bgmAudio.volume = volSlider ? (parseFloat(volSlider.value) / 100) : 0.7;
+            bgmAudio.load();
+
+            if (!autoPlay) {
+                updatePlayBtnUI(false);
+                setMusicStatus('已加载: ' + currentMusicName + '（点播放）');
+                return;
+            }
+            try {
+                await bgmAudio.play();
+                showToast('开始播放: ' + currentMusicName);
+            } catch (err) {
+                console.warn('Autoplay blocked:', err);
+                pendingAutoPlay = true;
+                updatePlayBtnUI(false);
+                setMusicStatus('已加载，轻点页面或点播放');
+                showToast('浏览器拦截了自动播放，请点击「播放」或轻点画面');
+            }
+        }
+
+        window.toggleMusicPlay = async () => {
+            if (!bgmAudio.src) {
+                showToast('请先点击「上传背景音乐」');
+                return;
+            }
+            if (!bgmAudio.paused) {
+                bgmAudio.pause();
+            } else {
+                try {
+                    await bgmAudio.play();
+                } catch (err) {
+                    console.error('Play failed:', err);
+                    showToast('播放失败，请检查音频文件格式');
+                }
+            }
+        };
+
+        window.replayMusic = async () => {
+            if (!bgmAudio.src) {
+                showToast('请先上传背景音乐');
+                return;
+            }
+            bgmAudio.currentTime = 0;
+            try { await bgmAudio.play(); } catch (err) { console.error(err); }
+        };
+
+        window.updateVolume = (v) => {
+            bgmAudio.volume = Math.max(0, Math.min(1, parseFloat(v) / 100));
+        };
+
+        // 如果因浏览器策略暂未自动播放，在用户下一次交互时自动恢复（同时唤醒移动端 3D 视频纹理）
+        document.addEventListener('pointerdown', () => {
+            if (pendingAutoPlay && bgmAudio.src && bgmAudio.paused) {
+                bgmAudio.play().catch(() => {});
+            }
+            videoRegistry.forEach(rec => {
+                if (rec.videoEl && rec.videoEl.paused) {
+                    rec.videoEl.muted = true;
+                    rec.videoEl.play().catch(() => {});
+                }
+            });
+        });
+
+        // ================= 绿色语音包音频控制（独立通道，不消减背景音乐） =================
+        const voiceAudio = new Audio();
+        voiceAudio.loop = false;
+        voiceAudio.preload = 'auto';
+        voiceAudio.volume = 1.0;
+        let currentVoiceUrl = null;
+        let currentVoiceName = '';
+        let isVoicePlaying = false;
+        let bellTapJingle = 0;
+        let voiceWaveStartTime = 0;
+        window.__voiceAudio = voiceAudio;
+
+        function setVoiceStatus(text) {
+            const el = document.getElementById('voice-status');
+            if (el) el.textContent = text;
+        }
+
+        function updateVoiceBtnUI(playing) {
+            isVoicePlaying = playing;
+        }
+
+        voiceAudio.addEventListener('play', () => {
+            voiceWaveStartTime = clock ? clock.getElapsedTime() : 0;
+            updateVoiceBtnUI(true);
+            setVoiceStatus('🎙 正在播放: ' + (currentVoiceName || '语音祝福'));
+        });
+        voiceAudio.addEventListener('pause', () => {
+            updateVoiceBtnUI(false);
+            if (currentVoiceUrl) setVoiceStatus('已上传: ' + (currentVoiceName || '语音祝福') + '（双击绿铃铛播放）');
+        });
+        voiceAudio.addEventListener('ended', () => {
+            updateVoiceBtnUI(false);
+            if (currentVoiceUrl) setVoiceStatus('已上传: ' + (currentVoiceName || '语音祝福') + '（双击绿铃铛播放）');
+        });
+        voiceAudio.addEventListener('error', () => {
+            updateVoiceBtnUI(false);
+            setVoiceStatus('语音解码失败，请换 MP3/M4A/WAV');
+            showToast('语音文件格式不支持，请尝试 MP3 / M4A / WAV');
+        });
+
+        function loadVoice(blobOrUrl, name) {
+            if (currentVoiceUrl && currentVoiceUrl.startsWith('blob:')) {
+                try { URL.revokeObjectURL(currentVoiceUrl); } catch (_) {}
+            }
+            currentVoiceUrl = (typeof blobOrUrl === 'string') ? blobOrUrl : URL.createObjectURL(blobOrUrl);
+            currentVoiceName = name || '语音祝福';
+            voiceAudio.src = currentVoiceUrl;
+            voiceAudio.volume = 1.0;
+            voiceAudio.load();
+            updateVoiceBtnUI(false);
+            setVoiceStatus('已上传: ' + currentVoiceName + '（双击绿铃铛播放）');
+        }
+
+        window.toggleVoicePlay = async () => {
+            if (!voiceAudio.src) {
+                showToast('请先在左侧「语音祝福」上传一段语音');
+                return;
+            }
+            if (!voiceAudio.paused) {
+                voiceAudio.pause();
+                voiceAudio.currentTime = 0;
+            } else {
+                voiceAudio.currentTime = 0;
+                try {
+                    await voiceAudio.play();
+                    showToast('🎙 正在播放语音祝福: ' + currentVoiceName);
+                } catch (err) {
+                    console.warn('Voice play failed:', err);
+                    showToast('语音播放失败，请重试或更换格式');
+                }
+            }
+        };
+
+        window.clearVoice = () => {
+            if (!currentVoiceUrl) {
+                showToast('当前没有已上传的语音');
+                return;
+            }
+            voiceAudio.pause();
+            voiceAudio.removeAttribute('src');
+            voiceAudio.load();
+            try { URL.revokeObjectURL(currentVoiceUrl); } catch (_) {}
+            currentVoiceUrl = null;
+            currentVoiceName = '';
+            deleteVoiceFromDB();
+            updateVoiceBtnUI(false);
+            setVoiceStatus('未上传（双击绿色铃铛播放）');
+            showToast('已删除语音祝福');
+        };
+
+        // ================= Three.js 场景 =================
+        let scene, camera, renderer, composer, mainGroup;
+        let particleSystem = [];
+        let photoMeshGroup = new THREE.Group();
+        let voiceOrbGroup = null, voiceOrbMesh = null, voiceRipples = [];
+        let snowInstancedMesh, snowDummy = new THREE.Object3D(), snowData = [];
+        let clock = new THREE.Clock();
+        let caneTexture;
+        const raycaster = new THREE.Raycaster();
+        const pointerNDC = new THREE.Vector2();
+
+        async function init() {
+            if (EXPORTED_DATA) {
+                document.body.classList.add('delivery-mode');
+                if (EXPORTED_DATA.text) {
+                    applyTextConfig(EXPORTED_DATA.text.fontKey, EXPORTED_DATA.text.line1, EXPORTED_DATA.text.line2, EXPORTED_DATA.text.size, EXPORTED_DATA.text.color);
+                }
+            }
+
+            try {
+                initThree();
+                setupEnvironment();
+                setupLights();
+                createTextures();
+                createParticles();
+                createVoiceOrb();
+                createDust();
+                createSnow();
+                createDefaultPhotos();
+                setupPostProcessing();
+                setupEvents();
+                animate();
+            } catch (err) {
+                console.error('3D init failed:', err);
+                const lt = document.querySelector('.loader-text');
+                if (lt) lt.textContent = '当前预览不支持 WebGL，请点右上角「...」用 Safari / 浏览器打开';
+                return;
+            }
+
+            const loader = document.getElementById('loader');
+            if (loader) { loader.style.opacity = 0; setTimeout(() => loader.remove(), 450); }
+
+            try {
+                await initDB();
+                if (!EXPORTED_DATA) loadTextConfig();
+
+                const ps = await loadPhotosFromDB();
+                if (ps && ps.length > 0) {
+                    photoMeshGroup.clear();
+                    particleSystem = particleSystem.filter(p => p.type !== 'PHOTO');
+                    ps.forEach(i => createPhotoTexture(i.url || i.data, i.id));
+                }
+
+                const vs = await loadVideosFromDB();
+                if (vs && vs.length > 0) {
+                    vs.slice(0, MAX_VIDEOS).forEach(v => addVideoToScene(v));
+                    updateVideoCountUI();
+                }
+
+                const ms = await loadMusicFromDB();
+                if (ms && (ms.url || ms.data)) {
+                    await loadAndPlayMusic(ms.url || ms.data, ms.name, false);
+                    pendingAutoPlay = true;
+                }
+
+                const vc = await loadVoiceFromDB();
+                if (vc && (vc.url || vc.data)) {
+                    loadVoice(vc.url || vc.data, vc.name);
+                }
+            } catch (e) { console.warn(e); }
+
+            initDraggableTitle();
+            if (IS_MOBILE) setUIVisible(false);
+            setMode('TREE');
+        }
+
+        function setUIVisible(visible) {
+            STATE.uiVisible = !!visible;
+            const sidebar = document.getElementById('left-sidebar');
+            if (sidebar) sidebar.classList.toggle('panel-hidden', !STATE.uiVisible);
+            const btn = document.getElementById('toggle-ui-btn');
+            if (btn) btn.textContent = STATE.uiVisible ? '👁 隐藏界面' : '👁 显示界面';
+            const mbSettings = document.getElementById('mb-settings');
+            if (mbSettings) mbSettings.style.borderColor = STATE.uiVisible ? 'rgba(212,175,55,0.95)' : 'rgba(212,175,55,0.38)';
+        }
+        window.toggleUI = () => setUIVisible(!STATE.uiVisible);
+
+        window.toggleFullScreen = function () {
+            const el = document.documentElement;
+            const req = el.requestFullscreen || el.webkitRequestFullscreen;
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            const active = document.fullscreenElement || document.webkitFullscreenElement;
+            if (!active) {
+                if (!req) { window.toggleUI(); return; }
+                try { const p = req.call(el); if (p && p.catch) p.catch(() => window.toggleUI()); } catch (_) { window.toggleUI(); }
+            } else if (exit) {
+                try { exit.call(document); } catch (_) {}
+            }
+        };
+
+        function initDraggableTitle() {
+            const t = document.getElementById('title-container');
+            let d = false, ox = 0, oy = 0;
+            const start = e => {
+                const r = t.getBoundingClientRect();
+                d = true; ox = e.clientX - r.left; oy = e.clientY - r.top;
+                t.style.transform = 'none'; t.style.left = r.left + 'px'; t.style.top = r.top + 'px';
+            };
+            const move = e => {
+                if (!d) return;
+                const w = window.innerWidth, h = window.innerHeight;
+                t.style.left = Math.max(-30, Math.min(w - 60, Math.round(e.clientX - ox))) + 'px';
+                t.style.top = Math.max(0, Math.min(h - 70, Math.round(e.clientY - oy))) + 'px';
+            };
+            t.addEventListener('pointerdown', e => {
+                e.stopPropagation();
+                try { t.setPointerCapture(e.pointerId); } catch (_) {}
+                start(e);
+            });
+            t.addEventListener('pointermove', move);
+            ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => t.addEventListener(n, () => { d = false; }));
+        }
+
+        function loadTextConfig() {
+            let s = null;
+            try { s = JSON.parse(localStorage.getItem('v16_text_config')); } catch (_) {}
+            if (s) {
+                document.getElementById('input-line1').value = s.line1 || "";
+                document.getElementById('input-line2').value = s.line2 || "";
+                document.getElementById('font-select').value = s.fontKey || "style1";
+                document.getElementById('slider-fontsize').value = s.size || 100;
+                document.getElementById('color-picker').value = s.color || "#fceea7";
+                applyTextConfig(s.fontKey, s.line1, s.line2, s.size, s.color);
+            } else {
+                document.getElementById('input-line1').value = "Merry";
+                document.getElementById('input-line2').value = "Christmas";
+                applyTextConfig("style1", "Merry", "Christmas", 100, "#fceea7");
+            }
+        }
+        window.updateTextConfig = () => {
+            const k = document.getElementById('font-select').value;
+            const l1 = document.getElementById('input-line1').value;
+            const l2 = document.getElementById('input-line2').value;
+            const s = document.getElementById('slider-fontsize').value;
+            const c = document.getElementById('color-picker').value;
+            try { localStorage.setItem('v16_text_config', JSON.stringify({ fontKey: k, line1: l1, line2: l2, size: s, color: c })); } catch (_) {}
+            applyTextConfig(k, l1, l2, s, c);
+        };
+        function applyTextConfig(k, l1, l2, s, c) {
+            const st = FONT_STYLES[k] || FONT_STYLES['style1'];
+            const t1 = document.getElementById('display-line1'), t2 = document.getElementById('display-line2'), ct = document.getElementById('title-container');
+            ct.style.fontFamily = st.font;
+            t1.innerText = l1; t2.innerText = l2;
+            t1.style.letterSpacing = st.spacing; t2.style.letterSpacing = st.spacing;
+            t1.style.textShadow = st.shadow; t2.style.textShadow = st.shadow;
+            t1.style.textTransform = st.transform; t2.style.textTransform = st.transform;
+            t1.style.color = c; t2.style.color = c;
+            const fk = IS_MOBILE ? 0.34 : 0.48;
+            t1.style.fontSize = (fk * s) + "px";
+            t2.style.fontSize = (fk * s) + "px";
+        }
+
+        function refreshHint() {
+            const hint = document.getElementById('gesture-hint');
+            if (!hint) return;
+            const isVidFocus = STATE.mode === 'FOCUS' && STATE.focusTarget && STATE.focusTarget.userData && STATE.focusTarget.userData.mediaType === 'VIDEO';
+            const modeName = STATE.mode === 'TREE' ? '聚合 (圣诞树)' : (STATE.mode === 'SCATTER' ? '散开 (星云)' : (isVidFocus ? '预览视频 (前15s)' : '查看照片'));
+            const tip = IS_MOBILE
+                ? ' · 双击切换聚合/散开 · 点照片/视频放大'
+                : ' · 双击切换聚合/散开 · 点照片/视频放大 · 空格聚合 / Z散开 / X抓图';
+            const text = '状态: ' + modeName + tip;
+            if (hint.innerText !== text) hint.innerText = text;
+        }
+
+        window.setMode = function (mode) {
+            if (mode === 'TREE' || mode === 'SCATTER') {
+                STATE.prevMode = mode;
+            }
+            STATE.mode = mode;
+            if (mode !== 'FOCUS') STATE.focusTarget = null;
+            refreshHint();
+        };
+
+        window.toggleTreeScatter = function () {
+            if (STATE.mode === 'TREE') {
+                setMode('SCATTER');
+            } else {
+                setMode('TREE');
+            }
+        };
+
+        function focusPhoto(mesh) {
+            if (!mesh) return;
+            if (STATE.mode !== 'FOCUS') {
+                STATE.prevMode = (STATE.mode === 'TREE' || STATE.mode === 'SCATTER') ? STATE.mode : 'TREE';
+            }
+            STATE.mode = 'FOCUS';
+            STATE.focusTarget = mesh;
+            // 若聚焦的是视频卡片：保持静音（不打断背景音乐），从头循环播放前 15 秒
+            if (mesh.userData && mesh.userData.mediaType === 'VIDEO') {
+                const rec = videoRegistry.get(mesh.userData.videoId);
+                if (rec && rec.videoEl) {
+                    rec.videoEl.muted = true;
+                    rec.videoEl.currentTime = 0;
+                    rec.videoEl.play().catch(() => {});
+                }
+            }
+            refreshHint();
+        }
+
+        function exitFocus() {
+            if (STATE.mode === 'FOCUS') {
+                setMode(STATE.prevMode || 'TREE');
+            }
+        }
+
+        // 按 X 抓取照片或视频：直接抓取离屏幕中心最近的卡片；再次按 X 切换下一张
+        window.triggerPhotoGrab = () => {
+            const mediaItems = particleSystem.filter(p => p.type === 'PHOTO' || p.type === 'VIDEO');
+            if (mediaItems.length === 0) {
+                showToast('暂无照片或视频，请先上传');
+                return;
+            }
+            if (STATE.mode === 'FOCUS' && STATE.focusTarget) {
+                if (mediaItems.length === 1) {
+                    exitFocus();
+                    return;
+                }
+                const curIdx = mediaItems.findIndex(p => p.mesh === STATE.focusTarget);
+                const next = mediaItems[(curIdx + 1) % mediaItems.length];
+                focusPhoto(next.mesh);
+                return;
+            }
+            let closest = null, minDist = Infinity;
+            mediaItems.forEach(p => {
+                p.mesh.updateMatrixWorld();
+                const pos = new THREE.Vector3();
+                p.mesh.getWorldPosition(pos);
+                const sp = pos.project(camera);
+                const d = (sp.z < 1) ? Math.hypot(sp.x, sp.y) : (10 + Math.hypot(sp.x, sp.y));
+                if (d < minDist) { minDist = d; closest = p.mesh; }
+            });
+            if (closest) focusPhoto(closest);
+        };
+
+        function hitTestVoiceOrb(clientX, clientY) {
+            if (!camera || !renderer || !voiceOrbGroup) return false;
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointerNDC, camera);
+            const hits = raycaster.intersectObjects(voiceOrbGroup.children, true);
+            return hits.length > 0;
+        }
+
+        // 射线检测：单击/轻点某张照片直接放大
+        function hitTestPhoto(clientX, clientY) {
+            if (!camera || !renderer || photoMeshGroup.children.length === 0) return null;
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(pointerNDC, camera);
+            const hits = raycaster.intersectObjects(photoMeshGroup.children, true);
+            if (!hits.length) return null;
+            let obj = hits[0].object;
+            while (obj && obj.parent !== photoMeshGroup) {
+                obj = obj.parent;
+            }
+            return obj || null;
+        }
+
+        // ================= 事件绑定（鼠标 + 触摸 + 键盘） =================
+        function setupEvents() {
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                composer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            // 上传照片
+            document.getElementById('file-input').addEventListener('change', e => {
+                const files = e.target.files;
+                if (!files || !files.length) return;
+                Array.from(files).forEach(f => {
+                    const reader = new FileReader();
+                    reader.onload = ev => {
+                        const base64 = ev.target.result;
+                        const id = savePhotoToDB(base64);
+                        createPhotoTexture(base64, id);
+                    };
+                    reader.readAsDataURL(f);
+                });
+                showToast(`已添加 ${files.length} 张照片，点击照片即可放大`);
+                e.target.value = '';
+            });
+
+            // 上传视频（最多 3 个，超过 15 秒自动截取前 15 秒）
+            document.getElementById('video-input').addEventListener('change', async e => {
+                const files = Array.from(e.target.files || []);
+                e.target.value = '';
+                if (!files.length) return;
+
+                const remaining = MAX_VIDEOS - videoRegistry.size;
+                if (remaining <= 0) {
+                    showToast(`最多只能上传 ${MAX_VIDEOS} 个视频，请先在「管理视频」中删除`, 2800);
+                    return;
+                }
+
+                let selected = files;
+                let overflowed = false;
+                if (files.length > remaining) {
+                    selected = files.slice(0, remaining);
+                    overflowed = true;
+                }
+
+                let trimmedCount = 0;
+                let addedCount = 0;
+                for (const file of selected) {
+                    try {
+                        const meta = await probeVideoFile(file);
+                        const id = 'vid_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+                        const rec = {
+                            id,
+                            blob: file,
+                            name: file.name || '视频',
+                            rawDuration: meta.rawDuration,
+                            duration: meta.duration,
+                            trimmed: meta.trimmed,
+                            width: meta.width,
+                            height: meta.height,
+                            poster: meta.poster
+                        };
+                        saveVideoToDB(rec);
+                        addVideoToScene(rec);
+                        addedCount++;
+                        if (rec.trimmed) trimmedCount++;
+                    } catch (err) {
+                        console.warn('Video load failed:', err);
+                        showToast(`视频「${file.name}」无法解析，请换 MP4 / MOV / WebM`, 2800);
+                    }
+                }
+                updateVideoCountUI();
+                if (addedCount > 0) {
+                    let msg = `已添加 ${addedCount} 个视频（点击画面中的视频即可预览）`;
+                    if (trimmedCount > 0) msg = `已添加 ${addedCount} 个视频，超过 15 秒的已自动截取前 15 秒`;
+                    if (overflowed) msg += `（最多 ${MAX_VIDEOS} 个）`;
+                    showToast(msg, 3200);
+                }
+            });
+
+            // 上传语音祝福（绿色语音包）
+            document.getElementById('voice-input').addEventListener('change', e => {
+                const file = e.target.files && e.target.files[0];
+                e.target.value = '';
+                if (!file) return;
+                saveVoiceToDB(file);
+                loadVoice(file, file.name);
+                showToast('语音祝福已上传！双击绿色铃铛即可播放', 2800);
+            });
+
+            // 上传音乐（支持所有常见音频格式，重置 value 以便重复选择）
+            document.getElementById('music-input').addEventListener('change', async e => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                saveMusicToDB(file);
+                await loadAndPlayMusic(file, file.name, true);
+                e.target.value = '';
+            });
+
+            // 键盘交互
+            window.addEventListener('keydown', e => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+                const code = e.code;
+                const k = e.key.toLowerCase();
+
+                if (k === 'h') window.toggleUI();
+                if (code === 'Space') { e.preventDefault(); setMode('TREE'); }
+                if (k === 'z') setMode('SCATTER');
+                if (k === 'x') triggerPhotoGrab();
+                if (code === 'Escape') exitFocus();
+
+                if (code === 'ArrowUp') manualRotateState.x = -1;
+                if (code === 'ArrowDown') manualRotateState.x = 1;
+                if (code === 'ArrowLeft') manualRotateState.y = -1;
+                if (code === 'ArrowRight') manualRotateState.y = 1;
+            });
+
+            window.addEventListener('keyup', e => {
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                    manualRotateState = { x: 0, y: 0 };
+                }
+            });
+
+            // 画布交互：拖动旋转 / 双指缩放 / 滚轮缩放 / 单击照片放大 / 双击切换聚合与散开
+            const surface = document.getElementById('canvas-container');
+            const ptrs = new Map();
+            let pinchDist = 0;
+            let tapStart = null;
+            let lastTapTime = 0;
+            let lastTapPos = { x: 0, y: 0 };
+            let lastBellTapTime = 0;
+            let singleTapTimer = null;
+
+            surface.addEventListener('pointerdown', e => {
+                ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                try { surface.setPointerCapture(e.pointerId); } catch (_) {}
+                if (ptrs.size === 1) {
+                    tapStart = { x: e.clientX, y: e.clientY, time: performance.now(), moved: false };
+                } else {
+                    tapStart = null;
+                }
+            });
+
+            surface.addEventListener('pointermove', e => {
+                const p = ptrs.get(e.pointerId);
+                if (!p) return;
+                const dx = e.clientX - p.x;
+                const dy = e.clientY - p.y;
+                p.x = e.clientX;
+                p.y = e.clientY;
+
+                if (tapStart && Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y) > 8) {
+                    tapStart.moved = true;
+                }
+
+                if (ptrs.size === 1) {
+                    STATE.rotation.y += dx * 0.006;
+                    STATE.rotation.x = Math.max(-1.0, Math.min(1.0, STATE.rotation.x + dy * 0.004));
+                    manualRotateState = { x: 0, y: 0 };
+                } else if (ptrs.size === 2) {
+                    const pts = [...ptrs.values()];
+                    const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+                    if (pinchDist && camera) {
+                        camera.position.z = Math.max(26, Math.min(88, camera.position.z - (d - pinchDist) * 0.22));
+                    }
+                    pinchDist = d;
+                }
+            }, { passive: true });
+
+            surface.addEventListener('pointerup', e => {
+                const wasSingleTap = tapStart && !tapStart.moved && (performance.now() - tapStart.time < 320) && ptrs.size === 1;
+                ptrs.delete(e.pointerId);
+                if (ptrs.size < 2) pinchDist = 0;
+                if (!wasSingleTap) { tapStart = null; return; }
+
+                const now = performance.now();
+                const cx = e.clientX, cy = e.clientY;
+                tapStart = null;
+
+                // 0) 优先判断是否点中了绿色语音铃铛（连点两下铃铛开始/停止播放语音）
+                if (hitTestVoiceOrb(cx, cy)) {
+                    clearTimeout(singleTapTimer);
+                    lastTapTime = 0;
+                    if (now - lastBellTapTime < 450) {
+                        lastBellTapTime = 0;
+                        window.toggleVoicePlay();
+                    } else {
+                        lastBellTapTime = now;
+                        bellTapJingle = 1.0;
+                    }
+                    return;
+                }
+                lastBellTapTime = 0;
+
+                // 1) 优先判断是否点中了照片或视频卡片（展示方式完全一致：居中放大，背后保持圣诞树/星云旋转）
+                const hitMedia = hitTestPhoto(cx, cy);
+                if (hitMedia) {
+                    clearTimeout(singleTapTimer);
+                    lastTapTime = 0;
+                    if (STATE.mode === 'FOCUS' && STATE.focusTarget === hitMedia) {
+                        exitFocus();
+                    } else {
+                        focusPhoto(hitMedia);
+                    }
+                    return;
+                }
+
+                // 2) 未点中照片：判断是否为双击（300ms 内且距离 < 30px）
+                const isDoubleTap = (now - lastTapTime < 300) && (Math.hypot(cx - lastTapPos.x, cy - lastTapPos.y) < 30);
+                if (isDoubleTap) {
+                    clearTimeout(singleTapTimer);
+                    lastTapTime = 0;
+                    window.toggleTreeScatter();
+                    return;
+                }
+
+                lastTapTime = now;
+                lastTapPos = { x: cx, y: cy };
+
+                // 3) 若正在放大查看照片，单击空白处退出放大（延迟 220ms 以防用户正在双击）
+                if (STATE.mode === 'FOCUS') {
+                    clearTimeout(singleTapTimer);
+                    singleTapTimer = setTimeout(() => {
+                        if (STATE.mode === 'FOCUS') exitFocus();
+                    }, 220);
+                }
+            });
+
+            const cancelPtr = e => {
+                ptrs.delete(e.pointerId);
+                if (ptrs.size < 2) pinchDist = 0;
+                tapStart = null;
+            };
+            surface.addEventListener('pointercancel', cancelPtr);
+            surface.addEventListener('pointerleave', cancelPtr);
+
+            // 鼠标滚轮缩放
+            surface.addEventListener('wheel', e => {
+                e.preventDefault();
+                camera.position.z = Math.max(26, Math.min(88, camera.position.z + e.deltaY * 0.03));
+            }, { passive: false });
+
+            // 防止移动端原生双击缩放
+            if (IS_MOBILE) {
+                document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+            }
+
+            // 移动端底部快捷栏
+            const mbMusic = document.getElementById('mb-music');
+            if (mbMusic) mbMusic.addEventListener('click', () => window.toggleMusicPlay());
+            const mbSettings = document.getElementById('mb-settings');
+            if (mbSettings) mbSettings.addEventListener('click', () => window.toggleUI());
+        }
+
+        // ================= Three.js 初始化与粒子 =================
+        function initThree() {
+            const c = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(CONFIG.colors.bg);
+            scene.fog = new THREE.FogExp2(CONFIG.colors.bg, 0.01);
+            camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 2, CONFIG.camera.z);
+            renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE, alpha: false, powerPreference: "high-performance" });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, IS_MOBILE ? 1.6 : 2));
+            renderer.toneMapping = THREE.ReinhardToneMapping;
+            renderer.toneMappingExposure = 2.2;
+            c.appendChild(renderer.domElement);
+            mainGroup = new THREE.Group();
+            scene.add(mainGroup);
+        }
+
+        function setupEnvironment() {
+            const p = new THREE.PMREMGenerator(renderer);
+            scene.environment = p.fromScene(new RoomEnvironment(), 0.04).texture;
+        }
+
+        function setupLights() {
+            const amb = new THREE.AmbientLight(0xffffff, 0.65); amb.layers.enable(1); scene.add(amb);
+            const i = new THREE.PointLight(0xffaa00, 2, 20); i.position.set(0, 5, 0); mainGroup.add(i);
+            const s1 = new THREE.SpotLight(0xffcc66, 1200); s1.position.set(30, 40, 40); s1.angle = 0.5; s1.penumbra = 0.5; scene.add(s1);
+            const s2 = new THREE.SpotLight(0x6688ff, 600); s2.position.set(-30, 20, -30); scene.add(s2);
+            const f = new THREE.DirectionalLight(0xffeebb, 0.85); f.position.set(0, 0, 50); f.layers.enable(1); scene.add(f);
+        }
+
+        function setupPostProcessing() {
+            const r = new RenderPass(scene, camera);
+            const b = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.5, 0.4, 0.85);
+            b.threshold = 1.02;
+            b.strength = IS_MOBILE ? 0.42 : 0.55;
+            b.radius = IS_MOBILE ? 0.32 : 0.4;
+            composer = new EffectComposer(renderer);
+            composer.addPass(r);
+            composer.addPass(b);
+        }
+
+        function createTextures() {
+            const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+            const x = c.getContext('2d');
+            x.fillStyle = '#ffffff'; x.fillRect(0, 0, 128, 128);
+            x.fillStyle = '#880000'; x.beginPath();
+            for (let i = -128; i < 256; i += 32) { x.moveTo(i, 0); x.lineTo(i + 32, 128); x.lineTo(i + 16, 128); x.lineTo(i - 16, 0); }
+            x.fill();
+            caneTexture = new THREE.CanvasTexture(c);
+            caneTexture.wrapS = caneTexture.wrapT = THREE.RepeatWrapping;
+            caneTexture.repeat.set(3, 3);
+        }
+
+        function createSnow() {
+            if (snowInstancedMesh) {
+                scene.remove(snowInstancedMesh);
+                snowInstancedMesh.geometry.dispose();
+                snowInstancedMesh.material.dispose();
+                snowInstancedMesh = null;
+                snowData = [];
+            }
+            if (CONFIG.snow.count <= 0) return;
+            const g = new THREE.IcosahedronGeometry(CONFIG.snow.sizeBase, 0);
+            const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.15, transmission: 0.9, thickness: 0.5, envMapIntensity: 1.5, clearcoat: 1, clearcoatRoughness: 0.1, ior: 1.33 });
+            snowInstancedMesh = new THREE.InstancedMesh(g, m, CONFIG.snow.count);
+            snowInstancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            for (let i = 0; i < CONFIG.snow.count; i++) {
+                snowDummy.position.set((Math.random() - 0.5) * CONFIG.snow.range, Math.random() * CONFIG.snow.range, (Math.random() - 0.5) * CONFIG.snow.range);
+                snowDummy.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+                const s = 0.5 + Math.random() * CONFIG.snow.sizeVar;
+                snowDummy.scale.set(s, s, s);
+                snowDummy.updateMatrix();
+                snowInstancedMesh.setMatrixAt(i, snowDummy.matrix);
+                snowData.push({ vy: (Math.random() * 0.5 + 0.8), rx: (Math.random() - 0.5) * 2, ry: (Math.random() - 0.5) * 2, rz: (Math.random() - 0.5) * 2 });
+            }
+            scene.add(snowInstancedMesh);
+        }
+
+        class Particle {
+            constructor(m, t, d = false) {
+                this.mesh = m; this.type = t; this.isDust = d;
+                this.posTree = new THREE.Vector3(); this.posScatter = new THREE.Vector3();
+                this.baseScale = m.scale.x; this.photoId = null;
+                const s = (t === 'PHOTO') ? 0.3 : 2.0;
+                this.spinSpeed = new THREE.Vector3((Math.random() - 0.5) * s, (Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
+                this.calcPos();
+            }
+            calcPos() {
+                const h = CONFIG.particles.treeHeight;
+                const t = Math.pow(Math.random(), 0.8);
+                const y = (t * h) - (h / 2);
+                const rm = Math.max(0.5, CONFIG.particles.treeRadius * (1.0 - t));
+                const a = t * 50 * Math.PI + Math.random() * Math.PI;
+                const r = rm * (0.8 + Math.random() * 0.4);
+                this.posTree.set(Math.cos(a) * r, y, Math.sin(a) * r);
+                const rs = this.isDust ? (12 + Math.random() * 20) : (8 + Math.random() * 12);
+                const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1);
+                this.posScatter.set(rs * Math.sin(ph) * Math.cos(th), rs * Math.sin(ph) * Math.sin(th), rs * Math.cos(ph));
+            }
+            update(dt, mode, ft) {
+                const bgIsTree = (mode === 'TREE') || (mode === 'FOCUS' && STATE.prevMode === 'TREE');
+                let tg = bgIsTree ? this.posTree : this.posScatter;
+                if (mode === 'FOCUS' && this.mesh === ft) {
+                    // 正对镜头居中放大展示，随当前相机距离自适应
+                    const camDir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+                    const dist = IS_MOBILE ? 14 : 12;
+                    const worldTarget = camera.position.clone().addScaledVector(camDir, dist);
+                    const invMat = new THREE.Matrix4().copy(mainGroup.matrixWorld).invert();
+                    tg = worldTarget.applyMatrix4(invMat);
+                }
+                const ls = (mode === 'FOCUS' && this.mesh === ft) ? 10.0 : 4.0;
+                this.mesh.position.lerp(tg, Math.min(1, ls * dt));
+
+                if (mode === 'FOCUS' && this.mesh === ft) {
+                    this.mesh.lookAt(camera.position);
+                } else if (!bgIsTree) {
+                    this.mesh.rotation.x += this.spinSpeed.x * dt;
+                    this.mesh.rotation.y += this.spinSpeed.y * dt;
+                    this.mesh.rotation.z += this.spinSpeed.z * dt;
+                } else {
+                    this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, 0, dt);
+                    this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, 0, dt);
+                    this.mesh.rotation.y += 0.5 * dt;
+                }
+
+                let s = this.baseScale;
+                if (this.isDust) {
+                    s = this.baseScale * (0.8 + 0.4 * Math.sin(clock.elapsedTime * 4 + this.mesh.id));
+                    if (bgIsTree) s = 0;
+                } else if (!bgIsTree && (this.type === 'PHOTO' || this.type === 'VIDEO')) {
+                    s = this.baseScale * 2.5;
+                }
+                if (mode === 'FOCUS') {
+                    s = (this.mesh === ft) ? (IS_MOBILE ? 3.2 : 3.8) : (this.isDust && bgIsTree ? 0 : this.baseScale * (bgIsTree ? 1.0 : 0.8));
+                }
+                this.mesh.scale.lerp(new THREE.Vector3(s, s, s), 6 * dt);
+            }
+        }
+
+        function createParticles() {
+            const sg = new THREE.SphereGeometry(0.5, 32, 32);
+            const bg = new THREE.BoxGeometry(0.55, 0.55, 0.55);
+            const c = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.5, 0), new THREE.Vector3(0, 0.3, 0), new THREE.Vector3(0.1, 0.5, 0), new THREE.Vector3(0.3, 0.4, 0)]);
+            const cg = new THREE.TubeGeometry(c, 16, 0.08, 8, false);
+            const gm = new THREE.MeshStandardMaterial({ color: CONFIG.colors.champagneGold, metalness: 1, roughness: 0.1, envMapIntensity: 2, emissive: 0x443300, emissiveIntensity: 0.3 });
+            const grm = new THREE.MeshStandardMaterial({ color: CONFIG.colors.deepGreen, metalness: 0.2, roughness: 0.8, emissive: 0x002200, emissiveIntensity: 0.2 });
+            const rm = new THREE.MeshPhysicalMaterial({ color: CONFIG.colors.accentRed, metalness: 0.3, roughness: 0.2, clearcoat: 1, emissive: 0x330000 });
+            const cm = new THREE.MeshStandardMaterial({ map: caneTexture, roughness: 0.4 });
+
+            for (let i = 0; i < CONFIG.particles.count; i++) {
+                const r = Math.random(); let m, t;
+                if (r < 0.4) { m = new THREE.Mesh(bg, grm); t = 'BOX'; }
+                else if (r < 0.7) { m = new THREE.Mesh(bg, gm); t = 'GOLD_BOX'; }
+                else if (r < 0.92) { m = new THREE.Mesh(sg, gm); t = 'GOLD_SPHERE'; }
+                else if (r < 0.97) { m = new THREE.Mesh(sg, rm); t = 'RED'; }
+                else { m = new THREE.Mesh(cg, cm); t = 'CANE'; }
+                const s = 0.4 + Math.random() * 0.5;
+                m.scale.set(s, s, s);
+                m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+                mainGroup.add(m);
+                particleSystem.push(new Particle(m, t, false));
+            }
+            const st = new THREE.Mesh(new THREE.OctahedronGeometry(1.2, 0), new THREE.MeshStandardMaterial({ color: 0xffdd88, emissive: 0xffaa00, emissiveIntensity: 1, metalness: 1, roughness: 0 }));
+            st.position.set(0, CONFIG.particles.treeHeight / 2 + 1.2, 0);
+            mainGroup.add(st);
+            mainGroup.add(photoMeshGroup);
+        }
+
+        // ================= 绿色语音铃铛（融入圣诞树内部 + 上下浮动 + 轻摆摇铃 + 两层扩散光晕） =================
+        function createVoiceOrb() {
+            voiceOrbGroup = new THREE.Group();
+            voiceOrbGroup.position.set(0, 6.2, 0);
+
+            // 铃铛整体容器（用于摇摆与呼吸缩放）
+            voiceOrbMesh = new THREE.Group();
+
+            // 1) 经典圣诞铃铛廓形（LatheGeometry 旋转体）
+            const bellPoints = [
+                new THREE.Vector2(0.00, 0.50),
+                new THREE.Vector2(0.14, 0.48),
+                new THREE.Vector2(0.24, 0.40),
+                new THREE.Vector2(0.28, 0.24),
+                new THREE.Vector2(0.31, 0.04),
+                new THREE.Vector2(0.38, -0.18),
+                new THREE.Vector2(0.49, -0.35),
+                new THREE.Vector2(0.55, -0.43),
+                new THREE.Vector2(0.53, -0.47),
+                new THREE.Vector2(0.46, -0.45),
+                new THREE.Vector2(0.41, -0.36)
+            ];
+            const bellGeo = new THREE.LatheGeometry(bellPoints, 36);
+            const bellMat = new THREE.MeshPhysicalMaterial({
+                color: 0x16a34a,
+                emissive: 0x059669,
+                emissiveIntensity: 0.78,
+                metalness: 0.38,
+                roughness: 0.12,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.08,
+                envMapIntensity: 1.9,
+                side: THREE.DoubleSide
+            });
+            const bellBody = new THREE.Mesh(bellGeo, bellMat);
+            voiceOrbMesh.userData.bellMat = bellMat;
+            voiceOrbMesh.add(bellBody);
+
+            // 2) 金色顶部挂环、铃口金边与铃舌
+            const goldAccentMat = new THREE.MeshStandardMaterial({
+                color: 0xffd966,
+                emissive: 0x664400,
+                emissiveIntensity: 0.35,
+                metalness: 0.95,
+                roughness: 0.14
+            });
+            const topLoop = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.03, 12, 24), goldAccentMat);
+            topLoop.position.y = 0.56;
+            voiceOrbMesh.add(topLoop);
+
+            const rimBand = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.022, 12, 36), goldAccentMat);
+            rimBand.rotation.x = Math.PI / 2;
+            rimBand.position.y = -0.38;
+            voiceOrbMesh.add(rimBand);
+
+            const clapper = new THREE.Mesh(new THREE.SphereGeometry(0.12, 18, 18), goldAccentMat);
+            clapper.position.y = -0.46;
+            voiceOrbMesh.add(clapper);
+
+            voiceOrbGroup.add(voiceOrbMesh);
+
+            // 3) 2 层向四周扩散的声波光环（默认隐藏，仅在播放语音时显示扩散动画）
+            voiceRipples = [];
+            for (let i = 0; i < 2; i++) {
+                const rGeo = new THREE.TorusGeometry(0.58, 0.022, 12, 40);
+                const rMat = new THREE.MeshBasicMaterial({
+                    color: i === 0 ? 0x34d399 : 0xa7f3d0,
+                    transparent: true,
+                    opacity: 0,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false,
+                    fog: false
+                });
+                const ring = new THREE.Mesh(rGeo, rMat);
+                ring.visible = false;
+                ring.userData.phase = i / 2;
+                voiceOrbGroup.add(ring);
+                voiceRipples.push(ring);
+            }
+
+            // 透明点击碰撞球，方便手机与鼠标轻松点中
+            const hitGeo = new THREE.SphereGeometry(1.15, 14, 14);
+            const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+            const hitSphere = new THREE.Mesh(hitGeo, hitMat);
+            voiceOrbGroup.add(hitSphere);
+
+            mainGroup.add(voiceOrbGroup);
+        }
+
+        function updateVoiceOrb(et, dt) {
+            if (!voiceOrbGroup || !voiceOrbMesh) return;
+            // 圣诞树形态：完全位于圣诞树中上部内部核心（x≈0, z≈0），被树体装饰环绕；散开后：慢慢向下飘落
+            const bgIsTree = (STATE.mode === 'TREE') || (STATE.mode === 'FOCUS' && STATE.prevMode === 'TREE');
+            const bobSpeed = isVoicePlaying ? 3.2 : 2.1;
+            const bobAmp = isVoicePlaying ? 0.65 : 0.4;
+            const targetX = bgIsTree ? (Math.sin(et * 0.8) * 0.12) : (2.6 + Math.sin(et * 0.7) * 0.8);
+            const targetY = (bgIsTree ? 6.2 : -1.5) + Math.sin(et * bobSpeed) * bobAmp;
+            const targetZ = bgIsTree ? (Math.cos(et * 0.8) * 0.12) : (2.8 + Math.cos(et * 0.7) * 0.8);
+
+            // 散开时垂直方向用更舒缓的插值速度，呈现“慢慢飘下来”的柔和感
+            const lerpXZ = bgIsTree ? 3.5 : 1.4;
+            const lerpY = bgIsTree ? 3.5 : 0.75;
+            voiceOrbGroup.position.x = THREE.MathUtils.lerp(voiceOrbGroup.position.x, targetX, Math.min(1, lerpXZ * dt));
+            voiceOrbGroup.position.y = THREE.MathUtils.lerp(voiceOrbGroup.position.y, targetY, Math.min(1, lerpY * dt));
+            voiceOrbGroup.position.z = THREE.MathUtils.lerp(voiceOrbGroup.position.z, targetZ, Math.min(1, lerpXZ * dt));
+
+            // 铃铛自转 + 轻摆摇铃（第一下轻点反馈微晃，播放语音时欢快摇摆）
+            if (bellTapJingle > 0) bellTapJingle = Math.max(0, bellTapJingle - dt * 2.8);
+            voiceOrbMesh.rotation.y += (isVoicePlaying ? 1.2 : 0.5) * dt;
+            const jingleAngle = bellTapJingle > 0 ? Math.sin(et * 22.0) * 0.25 * bellTapJingle : 0;
+            voiceOrbMesh.rotation.z = (isVoicePlaying ? Math.sin(et * 9.0) * 0.24 : Math.sin(et * 2.3) * 0.08) + jingleAngle;
+            const pulse = isVoicePlaying ? (1.0 + 0.1 * Math.sin(et * 8.0)) : 1.0;
+            voiceOrbMesh.scale.setScalar(pulse);
+            const bellMat = voiceOrbMesh.userData.bellMat;
+            if (bellMat) {
+                bellMat.emissiveIntensity = isVoicePlaying
+                    ? (1.2 + 0.45 * Math.sin(et * 7.5))
+                    : 0.72;
+            }
+
+            // 2 层扩散声波环：未播放时完全隐藏；播放语音时由内向外平滑扩散并淡出
+            if (isVoicePlaying) {
+                const waveElapsed = Math.max(0, et - voiceWaveStartTime);
+                const waveSpeed = 0.72;
+                const maxScale = 3.2;
+                const baseOpacity = 0.85;
+                voiceRipples.forEach(ring => {
+                    ring.visible = true;
+                    const p = (waveElapsed * waveSpeed + ring.userData.phase) % 1.0;
+                    const sc = 1.0 + p * (maxScale - 1.0);
+                    ring.scale.setScalar(sc);
+                    ring.material.opacity = (1.0 - p) * (1.0 - p) * baseOpacity;
+                    ring.lookAt(camera.position);
+                });
+            } else {
+                voiceRipples.forEach(ring => {
+                    ring.visible = false;
+                });
+            }
+        }
+
+        function createDust() {
+            const g = new THREE.TetrahedronGeometry(0.08, 0);
+            const m = new THREE.MeshBasicMaterial({ color: 0xffeebb, transparent: true, opacity: 0.8 });
+            for (let i = 0; i < CONFIG.particles.dustCount; i++) {
+                const ms = new THREE.Mesh(g, m);
+                ms.scale.setScalar(0.5 + Math.random());
+                mainGroup.add(ms);
+                particleSystem.push(new Particle(ms, 'DUST', true));
+            }
+        }
+
+        function createDefaultPhotos() {
+            const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+            const x = c.getContext('2d');
+            x.fillStyle = '#050505'; x.fillRect(0, 0, 512, 512);
+            x.strokeStyle = '#eebb66'; x.lineWidth = 15; x.strokeRect(20, 20, 472, 472);
+            x.font = '500 60px Times New Roman'; x.fillStyle = '#eebb66'; x.textAlign = 'center';
+            x.fillText("JOYEUX", 256, 230); x.fillText("NOEL", 256, 300);
+            createPhotoTexture(c.toDataURL(), 'default');
+        }
+
+        function createPhotoTexture(b, id) {
+            const img = new Image();
+            img.decoding = 'async';
+            img.onload = () => {
+                // 直接使用原图纹理，不压缩、不压暗、不加滤镜
+                const t = new THREE.Texture(img);
+                t.colorSpace = THREE.SRGBColorSpace;
+                t.magFilter = THREE.LinearFilter;
+                t.minFilter = THREE.LinearMipmapLinearFilter;
+                t.generateMipmaps = true;
+                t.anisotropy = Math.min(8, renderer && renderer.capabilities ? renderer.capabilities.getMaxAnisotropy() : 1);
+                t.needsUpdate = true;
+                addPhotoToScene(t, id, { width: img.naturalWidth || img.width || 1, height: img.naturalHeight || img.height || 1 });
+            };
+            img.onerror = () => console.warn('photo decode failed', id);
+            img.src = b;
+        }
+
+        function addPhotoToScene(t, id, imgObj) {
+            const aspect = imgObj.width / imgObj.height;
+            let w = 1.2, h = 1.2;
+            if (aspect > 1) h = w / aspect; else w = h * aspect;
+            const fg = new THREE.BoxGeometry(w + 0.2, h + 0.2, 0.05);
+            const fm = new THREE.MeshStandardMaterial({ color: 0xbfa06a, metalness: 0.35, roughness: 0.6, envMapIntensity: 0.35, fog: false });
+            const f = new THREE.Mesh(fg, fm);
+            const pg = new THREE.PlaneGeometry(w, h);
+            const pm = new THREE.MeshBasicMaterial({ map: t, color: 0xffffff, toneMapped: false, fog: false, side: THREE.DoubleSide });
+            const p = new THREE.Mesh(pg, pm);
+            p.position.z = 0.04;
+            const g = new THREE.Group();
+            g.add(f); g.add(p);
+            const s = 0.85;
+            g.scale.set(s, s, s);
+            photoMeshGroup.add(g);
+            const pt = new Particle(g, 'PHOTO', false);
+            pt.photoId = id;
+            pt.texture = t;
+            particleSystem.push(pt);
+        }
+
+        // ================= 照片管理 =================
+        window.openDeleteManager = async () => {
+            document.getElementById('delete-manager').classList.remove('hidden');
+            const g = document.getElementById('photo-grid');
+            g.innerHTML = '';
+            const ps = await loadPhotosFromDB();
+            if (!ps || ps.length === 0) {
+                g.innerHTML = '<div style="color:#888;">暂无已上传照片</div>';
+            } else {
+                ps.forEach(p => {
+                    const d = document.createElement('div'); d.className = 'photo-item';
+                    const i = document.createElement('img'); i.className = 'photo-thumb'; i.src = p.data;
+                    const b = document.createElement('div'); b.className = 'delete-x'; b.innerText = '×';
+                    b.onclick = e => { e.stopPropagation(); confirmDelete(p.id, d); };
+                    d.appendChild(i); d.appendChild(b); g.appendChild(d);
+                });
+            }
+        };
+        window.confirmDelete = (id, el) => {
+            deletePhotoFromDB(id);
+            el.remove();
+            const p = particleSystem.find(pa => pa.photoId === id);
+            if (p) {
+                if (STATE.focusTarget === p.mesh) exitFocus();
+                photoMeshGroup.remove(p.mesh);
+                particleSystem.splice(particleSystem.indexOf(p), 1);
+            }
+        };
+        window.clearAllPhotos = () => {
+            if (confirm("确定要清空所有照片吗？")) {
+                clearPhotosDB();
+                exitFocus();
+                particleSystem.filter(p => p.type === 'PHOTO').forEach(p => photoMeshGroup.remove(p.mesh));
+                particleSystem = particleSystem.filter(p => p.type !== 'PHOTO');
+                createDefaultPhotos();
+                window.openDeleteManager();
+            }
+        };
+        window.closeDeleteManager = () => document.getElementById('delete-manager').classList.add('hidden');
+
+        // ================= 视频处理、场景挂载与预览 =================
+        function updateVideoCountUI() {
+            const el = document.getElementById('video-count');
+            if (el) el.textContent = String(videoRegistry.size);
+        }
+
+        function formatSec(sec) {
+            const s = Math.max(0, Math.floor(sec || 0));
+            const mm = String(Math.floor(s / 60)).padStart(2, '0');
+            const ss = String(s % 60).padStart(2, '0');
+            return `${mm}:${ss}`;
+        }
+
+        function probeVideoFile(file) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const v = document.createElement('video');
+                v.muted = true;
+                v.playsInline = true;
+                v.preload = 'metadata';
+                v.src = url;
+
+                let settled = false;
+                const done = (poster) => {
+                    if (settled) return;
+                    settled = true;
+                    const rawDur = (isFinite(v.duration) && v.duration > 0) ? v.duration : MAX_VIDEO_DURATION;
+                    const trimmed = rawDur > MAX_VIDEO_DURATION;
+                    const duration = Math.min(rawDur, MAX_VIDEO_DURATION);
+                    const width = v.videoWidth || 16;
+                    const height = v.videoHeight || 9;
+                    URL.revokeObjectURL(url);
+                    resolve({ rawDuration: rawDur, duration, trimmed, width, height, poster });
+                };
+
+                v.onloadedmetadata = () => {
+                    const seekTo = Math.min(0.2, Math.max(0, (v.duration || 0) / 4));
+                    const timer = setTimeout(() => done(''), 1500);
+                    v.onseeked = () => {
+                        clearTimeout(timer);
+                        let poster = '';
+                        try {
+                            const cv = document.createElement('canvas');
+                            const vw = v.videoWidth || 320, vh = v.videoHeight || 180;
+                            const k = Math.min(1, 320 / Math.max(vw, vh));
+                            cv.width = Math.max(2, Math.round(vw * k));
+                            cv.height = Math.max(2, Math.round(vh * k));
+                            cv.getContext('2d').drawImage(v, 0, 0, cv.width, cv.height);
+                            poster = cv.toDataURL('image/jpeg', 0.8);
+                        } catch (_) {}
+                        done(poster);
+                    };
+                    try { v.currentTime = seekTo; } catch (_) { clearTimeout(timer); done(''); }
+                };
+                v.onerror = () => {
+                    if (!settled) { settled = true; URL.revokeObjectURL(url); reject(new Error('decode error')); }
+                };
+            });
+        }
+
+        function createPlayBadgeTexture() {
+            const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+            const ctx = cv.getContext('2d');
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.62)';
+            ctx.beginPath(); ctx.arc(32, 32, 28, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#fceea7'; ctx.lineWidth = 3; ctx.stroke();
+            ctx.fillStyle = '#fceea7';
+            ctx.beginPath(); ctx.moveTo(25, 19); ctx.lineTo(47, 32); ctx.lineTo(25, 45); ctx.closePath(); ctx.fill();
+            const tex = new THREE.CanvasTexture(cv);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+        let sharedPlayBadgeTex = null;
+
+        function addVideoToScene(rec) {
+            if (videoRegistry.has(rec.id)) return;
+            const url = rec.url || URL.createObjectURL(rec.blob);
+            const v = document.createElement('video');
+            v.src = url;
+            v.muted = true;
+            v.playsInline = true;
+            v.loop = true;
+            v.preload = 'auto';
+            v.setAttribute('playsinline', '');
+            v.setAttribute('webkit-playsinline', '');
+            v.addEventListener('timeupdate', () => {
+                if (v.currentTime >= MAX_VIDEO_DURATION) v.currentTime = 0;
+            });
+            v.play().catch(() => {});
+
+            const tex = new THREE.VideoTexture(v);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.minFilter = THREE.LinearFilter;
+            tex.magFilter = THREE.LinearFilter;
+
+            const aspect = (rec.width && rec.height) ? (rec.width / rec.height) : (16 / 9);
+            let w = 1.35, h = 1.35;
+            if (aspect > 1) h = w / aspect; else w = h * aspect;
+
+            const fg = new THREE.BoxGeometry(w + 0.22, h + 0.22, 0.05);
+            const fm = new THREE.MeshStandardMaterial({ color: 0xe6c36e, metalness: 0.5, roughness: 0.45, envMapIntensity: 0.5, fog: false });
+            const f = new THREE.Mesh(fg, fm);
+
+            const pg = new THREE.PlaneGeometry(w, h);
+            const pm = new THREE.MeshBasicMaterial({ map: tex, color: 0xffffff, toneMapped: false, fog: false, side: THREE.DoubleSide });
+            const p = new THREE.Mesh(pg, pm);
+            p.position.z = 0.04;
+
+            if (!sharedPlayBadgeTex) sharedPlayBadgeTex = createPlayBadgeTexture();
+            const badgeSize = Math.min(w, h) * 0.28;
+            const bg = new THREE.PlaneGeometry(badgeSize, badgeSize);
+            const bm = new THREE.MeshBasicMaterial({ map: sharedPlayBadgeTex, transparent: true, toneMapped: false, fog: false, side: THREE.DoubleSide });
+            const badge = new THREE.Mesh(bg, bm);
+            badge.position.set(w / 2 - badgeSize * 0.65, -h / 2 + badgeSize * 0.65, 0.06);
+
+            const g = new THREE.Group();
+            g.add(f); g.add(p); g.add(badge);
+            g.scale.set(0.85, 0.85, 0.85);
+            g.userData = { mediaType: 'VIDEO', videoId: rec.id };
+
+            photoMeshGroup.add(g);
+            const pt = new Particle(g, 'VIDEO', false);
+            pt.videoId = rec.id;
+            pt.texture = tex;
+            particleSystem.push(pt);
+
+            videoRegistry.set(rec.id, { ...rec, url, videoEl: v, texture: tex, mesh: g, badge });
+        }
+
+        window.openVideoManager = () => {
+            document.getElementById('video-manager').classList.remove('hidden');
+            const g = document.getElementById('video-grid');
+            g.innerHTML = '';
+            if (videoRegistry.size === 0) {
+                g.innerHTML = '<div style="color:#888; font-size:13px;">暂无已上传视频（最多 3 个，最长 15 秒）</div>';
+                return;
+            }
+            videoRegistry.forEach(rec => {
+                const d = document.createElement('div'); d.className = 'video-item';
+                d.onclick = () => {
+                    closeVideoManager();
+                    focusPhoto(rec.mesh);
+                };
+                if (rec.poster) {
+                    const img = document.createElement('img'); img.className = 'video-thumb'; img.src = rec.poster;
+                    d.appendChild(img);
+                }
+                const play = document.createElement('div'); play.className = 'video-play-badge'; play.textContent = '▶';
+                const nameTag = document.createElement('div'); nameTag.className = 'video-name-tag'; nameTag.textContent = rec.name;
+                const dur = document.createElement('div'); dur.className = 'video-dur-badge';
+                dur.textContent = rec.trimmed ? '已截15s' : `${rec.duration.toFixed(1)}s`;
+                const del = document.createElement('div'); del.className = 'delete-x'; del.textContent = '×';
+                del.onclick = e => { e.stopPropagation(); confirmDeleteVideo(rec.id); };
+                d.appendChild(play); d.appendChild(nameTag); d.appendChild(dur); d.appendChild(del);
+                g.appendChild(d);
+            });
+        };
+
+        window.confirmDeleteVideo = (id) => {
+            const rec = videoRegistry.get(id);
+            if (!rec) return;
+            if (STATE.focusTarget === rec.mesh) exitFocus();
+            deleteVideoFromDB(id);
+            try { rec.videoEl.pause(); rec.videoEl.src = ''; } catch (_) {}
+            try { URL.revokeObjectURL(rec.url); } catch (_) {}
+            try { rec.texture.dispose(); } catch (_) {}
+            photoMeshGroup.remove(rec.mesh);
+            const idx = particleSystem.findIndex(p => p.videoId === id);
+            if (idx >= 0) particleSystem.splice(idx, 1);
+            videoRegistry.delete(id);
+            updateVideoCountUI();
+            openVideoManager();
+        };
+
+        window.clearAllVideos = () => {
+            if (videoRegistry.size === 0) return;
+            if (confirm("确定要清空所有视频吗？")) {
+                if (STATE.focusTarget && STATE.focusTarget.userData && STATE.focusTarget.userData.mediaType === 'VIDEO') {
+                    exitFocus();
+                }
+                clearVideosDB();
+                videoRegistry.forEach(rec => {
+                    try { rec.videoEl.pause(); rec.videoEl.src = ''; } catch (_) {}
+                    try { URL.revokeObjectURL(rec.url); } catch (_) {}
+                    try { rec.texture.dispose(); } catch (_) {}
+                    photoMeshGroup.remove(rec.mesh);
+                });
+                particleSystem = particleSystem.filter(p => p.type !== 'VIDEO');
+                videoRegistry.clear();
+                updateVideoCountUI();
+                openVideoManager();
+            }
+        };
+
+        window.closeVideoManager = () => document.getElementById('video-manager').classList.add('hidden');
+
+        // ================= 导出最终交付版 HTML（隐藏所有左侧定制界面，打包全部素材） =================
+        function blobToDataURL(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        window.exportDeliveryHTML = async () => {
+            const btn = document.getElementById('export-btn');
+            if (btn) { btn.disabled = true; btn.textContent = '⏳ 正在打包素材...'; }
+            try {
+                const textCfg = {
+                    fontKey: document.getElementById('font-select').value,
+                    line1: document.getElementById('input-line1').value,
+                    line2: document.getElementById('input-line2').value,
+                    size: parseInt(document.getElementById('slider-fontsize').value, 10) || 100,
+                    color: document.getElementById('color-picker').value || '#fceea7'
+                };
+                const photos = await loadPhotosFromDB();
+                const rawVideos = await loadVideosFromDB();
+                const videos = [];
+                for (const v of rawVideos.slice(0, MAX_VIDEOS)) {
+                    const dataUrl = await blobToDataURL(v.blob);
+                    videos.push({
+                        id: v.id, data: dataUrl, name: v.name,
+                        duration: v.duration, rawDuration: v.rawDuration, trimmed: v.trimmed,
+                        width: v.width, height: v.height, poster: v.poster
+                    });
+                }
+                const ms = await loadMusicFromDB();
+                const music = (ms && ms.data) ? { data: await blobToDataURL(ms.data), name: ms.name } : null;
+                const vc = await loadVoiceFromDB();
+                const voice = (vc && vc.data) ? { data: await blobToDataURL(vc.data), name: vc.name } : null;
+
+                const payload = { text: textCfg, photos, videos, music, voice };
+                const [htmlRes, bundleRes] = await Promise.all([
+                    fetch(window.location.href),
+                    fetch('./three-bundle.min.js')
+                ]);
+                let outHtml = await htmlRes.text();
+                const bundleCode = await bundleRes.text();
+
+                const bundleTag = '<script id="three-bundle-script" src="./three-bundle.min.js"><\/script>';
+                if (outHtml.includes(bundleTag)) {
+                    const safeBundle = bundleCode.replace(/<\/script>/gi, '<\\/script>');
+                    outHtml = outHtml.replace(bundleTag, () => '<script>' + safeBundle + '<\/script>');
+                }
+
+                const marker = 'const EXPORTED_DATA = null;';
+                if (!outHtml.includes(marker)) throw new Error('export marker not found');
+                const safeJson = JSON.stringify(payload).replace(/<\/script>/gi, '<\\/script>');
+                outHtml = outHtml.replace(marker, () => 'const EXPORTED_DATA = ' + safeJson + ';');
+
+                const blob = new Blob([outHtml], { type: 'text/html;charset=utf-8' });
+                const dlUrl = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = dlUrl;
+                a.download = 'christmas-tree-share.html';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(dlUrl), 3000);
+                showToast('离线交付版 HTML 已导出（内置 3D 引擎，手机断网也能秒开）', 3500);
+            } catch (err) {
+                console.error('Export failed:', err);
+                showToast('导出失败：' + (err.message || '请重试'));
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = '📦 导出交付版 HTML'; }
+            }
+        };
+
+        // ================= 渲染循环 =================
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const et = clock.getElapsedTime();
+
+            const showTreeBg = (STATE.mode === 'TREE') || (STATE.mode === 'FOCUS' && STATE.prevMode === 'TREE');
+            if (snowInstancedMesh && showTreeBg) {
+                snowInstancedMesh.visible = true;
+                for (let i = 0; i < CONFIG.snow.count; i++) {
+                    snowInstancedMesh.getMatrixAt(i, snowDummy.matrix);
+                    snowDummy.matrix.decompose(snowDummy.position, snowDummy.quaternion, snowDummy.scale);
+                    const d = snowData[i];
+                    snowDummy.position.y -= d.vy * CONFIG.snow.speed * dt;
+                    snowDummy.position.x += Math.sin(et * 0.5 + i) * 2.5 * dt;
+                    snowDummy.position.z += Math.cos(et * 0.3 + i) * 1.5 * dt;
+                    snowDummy.rotation.x += d.rx * dt;
+                    snowDummy.rotation.y += d.ry * dt;
+                    snowDummy.rotation.z += d.rz * dt;
+                    if (snowDummy.position.y < -25) {
+                        snowDummy.position.y = 40;
+                        snowDummy.position.x = (Math.random() - 0.5) * CONFIG.snow.range;
+                        snowDummy.position.z = (Math.random() - 0.5) * CONFIG.snow.range;
+                    }
+                    snowDummy.updateMatrix();
+                    snowInstancedMesh.setMatrixAt(i, snowDummy.matrix);
+                }
+                snowInstancedMesh.instanceMatrix.needsUpdate = true;
+            } else if (snowInstancedMesh) {
+                snowInstancedMesh.visible = false;
+            }
+
+            if (manualRotateState.x !== 0 || manualRotateState.y !== 0) {
+                const s = CONFIG.interaction.rotationSpeed * 2.0;
+                STATE.rotation.x += manualRotateState.x * s * dt;
+                STATE.rotation.y += manualRotateState.y * s * dt;
+            } else if (showTreeBg) {
+                STATE.rotation.y += (STATE.mode === 'FOCUS' ? 0.22 : 0.3) * dt;
+                STATE.rotation.x += (0 - STATE.rotation.x) * 2.0 * dt;
+            } else {
+                STATE.rotation.y += (STATE.mode === 'FOCUS' ? 0.15 : 0.1) * dt;
+            }
+
+            mainGroup.rotation.y = STATE.rotation.y;
+            mainGroup.rotation.x = STATE.rotation.x;
+            mainGroup.updateMatrixWorld();
+            updateVoiceOrb(et, dt);
+            videoRegistry.forEach(rec => {
+                if (rec.videoEl) {
+                    if (!rec.videoEl.muted) rec.videoEl.muted = true;
+                    if (rec.videoEl.currentTime >= MAX_VIDEO_DURATION) rec.videoEl.currentTime = 0;
+                }
+                if (rec.badge) {
+                    rec.badge.visible = !(STATE.mode === 'FOCUS' && STATE.focusTarget === rec.mesh);
+                }
+            });
+            particleSystem.forEach(p => p.update(dt, STATE.mode, STATE.focusTarget));
+
+            // 若正在放大查看照片/视频：将聚焦卡片放到 Layer 1，跳过 Bloom 与 ToneMapping，100% 原图原色呈现
+            const ft = (STATE.mode === 'FOCUS' && STATE.focusTarget) ? STATE.focusTarget : null;
+            if (ft) {
+                ft.traverse(obj => obj.layers.set(1));
+                camera.layers.set(0);
+                composer.render();
+
+                const prevTM = renderer.toneMapping;
+                const prevAutoClear = renderer.autoClear;
+                const prevBg = scene.background;
+                renderer.autoClear = false;
+                renderer.toneMapping = THREE.NoToneMapping;
+                scene.background = null;
+                renderer.clearDepth();
+                camera.layers.set(1);
+                renderer.render(scene, camera);
+
+                scene.background = prevBg;
+                camera.layers.set(0);
+                renderer.toneMapping = prevTM;
+                renderer.autoClear = prevAutoClear;
+                ft.traverse(obj => obj.layers.set(0));
+            } else {
+                composer.render();
+            }
+        }
+
+        init();
+        })();
+    </script>
+</body>
+</html>
